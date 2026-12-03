@@ -9,7 +9,7 @@ services:
       - "${APP_PORT:-8080}:80"
     environment:
       # Адрес сайта: на него ведёт QR-код, он должен открываться с телефонов студентов
-      APP_URL: "${APP_URL:-http://localhost:8080}"
+      APP_URL: "${APP_URL:-https://teachers.apps.kpvk.edu.kz}"
       APP_KEY: "${APP_KEY:-}"              # можно оставить пустым: ключ создастся сам и сохранится в томе
       APP_TIMEZONE: "${APP_TIMEZONE:-Asia/Almaty}"
       ATTENDANCE_QR_SECONDS: "${ATTENDANCE_QR_SECONDS:-10}"
