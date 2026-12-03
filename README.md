@@ -49,6 +49,37 @@ docker compose up -d --build                                 # обновлен�
 docker run --rm -v attendance_attendance-data:/data -v "$PWD":/backup alpine tar czf /backup/backup.tgz -C /data .   # резервная копия
 ```
 
+## Развёртывание в Coolify
+1. Создайте в Coolify новый ресурс из этого репозитория (или загрузите код в свой Git), сборка: **Dockerfile**.
+   Можно и **Docker Compose**: тогда Coolify сам покажет переменные из `docker-compose.yml`.
+2. **Ports Exposes:** `80`. Домен укажите в поле Domains, HTTPS Coolify выпустит сам.
+3. **Persistent Storage:** добавьте том с путём в контейнере `/var/www/html/storage`
+   (там файлы заданий и работ, ключ приложения и база SQLite, если вы её используете).
+4. **Environment Variables:**
+
+| Переменная | Значение |
+|---|---|
+| `APP_URL` | `https://ваш-домен` (на него ведёт QR-код) |
+| `APP_KEY` | необязательно; если пусто, создастся сам и сохранится в томе. Можно сгенерировать: `echo "base64:$(openssl rand -base64 32)"` |
+| `APP_TIMEZONE` | `Asia/Almaty` |
+
+   База данных: укажите **один** из вариантов.
+   - Строкой подключения (проще всего). Создайте в Coolify базу MySQL, MariaDB или PostgreSQL, скопируйте её
+     **Internal URL** (например `mysql://user:pass@xxxx:3306/default`) и вставьте в `DB_URL`. Тип базы определится сам.
+   - По отдельности:
+
+| Переменная | Пример |
+|---|---|
+| `DB_CONNECTION` | `mysql`, `mariadb` или `pgsql` |
+| `DB_HOST` | имя сервиса базы в Coolify (из Internal URL) |
+| `DB_PORT` | `3306` (MySQL/MariaDB) или `5432` (PostgreSQL) |
+| `DB_DATABASE` | `attendance` |
+| `DB_USERNAME` | `attendance` |
+| `DB_PASSWORD` | пароль |
+
+   Если ничего из этого не задать, используется SQLite в томе.
+5. Deploy. При запуске контейнер сам применяет миграции и ждёт базу, если она поднимается дольше.
+
 ## Развёртывание без Docker
 ```bash
 cd /var/www/attendance                 # сюда распакуйте архив или сделайте git clone

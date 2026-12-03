@@ -2,6 +2,12 @@
 set -e
 cd /var/www/html
 
+# Пустые переменные (например, DB_PORT="" из docker-compose) убираем, чтобы работали значения по умолчанию
+for v in APP_KEY DB_CONNECTION DB_URL DB_HOST DB_PORT DB_DATABASE DB_USERNAME DB_PASSWORD; do
+  eval "val=\${$v:-}"
+  [ -z "$val" ] && unset "$v"
+done
+
 # Том storage при первом запуске пустой: создаём нужные папки
 mkdir -p storage/app/private storage/app/public storage/framework/cache/data storage/framework/sessions \
          storage/framework/views storage/logs storage/database
@@ -15,11 +21,24 @@ if [ -z "$APP_KEY" ]; then
   export APP_KEY="$(cat storage/app_key)"
 fi
 
-if [ "$DB_CONNECTION" = "sqlite" ] && [ ! -f "$DB_DATABASE" ]; then
-  touch "$DB_DATABASE"
+# База данных: берём из переменных окружения.
+# Если задан только DB_URL (как даёт Coolify), тип базы определяем по его началу.
+if [ -z "$DB_CONNECTION" ]; then
+  case "$DB_URL" in
+    mysql://*)                   export DB_CONNECTION=mysql ;;
+    mariadb://*)                 export DB_CONNECTION=mariadb ;;
+    postgres://*|postgresql://*|pgsql://*) export DB_CONNECTION=pgsql ;;
+    *)                           export DB_CONNECTION=sqlite ;;
+  esac
 fi
+if [ "$DB_CONNECTION" = "sqlite" ]; then
+  export DB_DATABASE="${DB_DATABASE:-/var/www/html/storage/database/database.sqlite}"
+  [ -f "$DB_DATABASE" ] || touch "$DB_DATABASE"
+fi
+echo "База данных: $DB_CONNECTION"
 
 chown -R www-data:www-data storage bootstrap/cache
+php artisan config:clear >/dev/null
 
 # MySQL может подниматься дольше приложения: несколько попыток
 i=0

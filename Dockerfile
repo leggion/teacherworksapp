@@ -11,7 +11,10 @@ RUN composer dump-autoload --no-dev --optimize --no-scripts
 # 2) Рабочий образ
 FROM php:8.3-apache
 
-RUN docker-php-ext-install pdo_mysql opcache \
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libpq-dev \
+ && docker-php-ext-install pdo_mysql pdo_pgsql opcache \
+ && rm -rf /var/lib/apt/lists/* \
  && a2enmod rewrite headers \
  && echo "ServerName localhost" > /etc/apache2/conf-available/servername.conf && a2enconf servername
 
@@ -30,12 +33,13 @@ RUN rm -f .env bootstrap/cache/*.php \
 COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh
 
-# Все данные (база SQLite, файлы заданий и работ, ключ приложения) лежат в одном томе
+# Файлы заданий и работ, ключ приложения и (если выбрана SQLite) база лежат в одном томе.
+# Настройки базы задаются переменными окружения при запуске (Coolify, docker-compose):
+# DB_CONNECTION=mysql|mariadb|pgsql|sqlite, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD или одной строкой DB_URL.
+# Если ничего не задано, используется SQLite в томе.
 ENV APP_ENV=production \
     APP_DEBUG=false \
     LOG_CHANNEL=stderr \
-    DB_CONNECTION=sqlite \
-    DB_DATABASE=/var/www/html/storage/database/database.sqlite \
     SESSION_DRIVER=database \
     CACHE_STORE=database
 VOLUME ["/var/www/html/storage"]
