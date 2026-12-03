@@ -1,0 +1,40 @@
+# Запуск: docker compose up -d --build
+# Сайт: http://адрес-сервера:8080 (или за nginx/Traefik с HTTPS)
+services:
+  app:
+    build: .
+    image: attendance:latest
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    environment:
+      # Адрес сайта: на него ведёт QR-код, он должен открываться с телефонов студентов
+      APP_URL: "https://attendance.example.kz"
+      APP_TIMEZONE: "Asia/Almaty"
+      ATTENDANCE_QR_SECONDS: "10"
+      # APP_KEY можно не задавать: он создастся сам и сохранится в томе.
+      # --- MySQL вместо SQLite: раскомментируйте эти строки и сервис db ниже ---
+      # DB_CONNECTION: mysql
+      # DB_HOST: db
+      # DB_PORT: "3306"
+      # DB_DATABASE: attendance
+      # DB_USERNAME: attendance
+      # DB_PASSWORD: change-me
+    volumes:
+      - attendance-data:/var/www/html/storage
+    # depends_on: [db]
+
+  # db:
+  #   image: mysql:8.4
+  #   restart: unless-stopped
+  #   environment:
+  #     MYSQL_DATABASE: attendance
+  #     MYSQL_USER: attendance
+  #     MYSQL_PASSWORD: change-me
+  #     MYSQL_ROOT_PASSWORD: change-me-root
+  #   volumes:
+  #     - mysql-data:/var/lib/mysql
+
+volumes:
+  attendance-data:
+  # mysql-data:

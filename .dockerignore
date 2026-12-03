@@ -1,0 +1,17 @@
+.git
+.github
+.env
+vendor
+node_modules
+database/database.sqlite
+storage/app/private/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/cache/data/*
+storage/logs/*
+bootstrap/cache/*.php
+tests
+CLAUDE.md
+AGENTS.md
+docker-compose*.yml
+Dockerfile
